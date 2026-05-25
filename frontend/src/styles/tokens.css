@@ -1,0 +1,34 @@
+:root,
+page {
+  --ct-color-brand: #1677ff;
+  --ct-color-brand-hover: #4096ff;
+  --ct-color-brand-soft: #e6f4ff;
+  --ct-color-brand-bg: #f0f7ff;
+  --ct-color-success: #52c41a;
+  --ct-color-success-soft: #f6ffed;
+  --ct-color-warning: #faad14;
+  --ct-color-warning-soft: #fffbe6;
+  --ct-color-danger: #ff4d4f;
+  --ct-color-danger-soft: #fff1f0;
+  --ct-color-title: #111827;
+  --ct-color-text: #374151;
+  --ct-color-muted: #6b7280;
+  --ct-color-subtle: #9ca3af;
+  --ct-color-disabled: #d1d5db;
+  --ct-color-border: #e5e7eb;
+  --ct-color-border-strong: #d9d9d9;
+  --ct-color-page: #f5f7fb;
+  --ct-color-card: #ffffff;
+  --ct-color-fill: #f9fafb;
+  --ct-space-xs: 8rpx;
+  --ct-space-sm: 16rpx;
+  --ct-space-md: 24rpx;
+  --ct-space-lg: 32rpx;
+  --ct-space-xl: 48rpx;
+  --ct-radius-sm: 8rpx;
+  --ct-radius-md: 14rpx;
+  --ct-radius-lg: 20rpx;
+  --ct-radius-xl: 28rpx;
+  --ct-shadow-card: 0 12rpx 36rpx rgba(15, 23, 42, 0.08);
+  --ct-shadow-float: 0 18rpx 56rpx rgba(22, 119, 255, 0.18);
+}

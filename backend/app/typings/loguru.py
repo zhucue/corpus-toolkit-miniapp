@@ -1,0 +1,6 @@
+class _Logger:
+    def exception(self, message: str, *args: object) -> None: ...
+    def warning(self, message: str, *args: object) -> None: ...
+
+
+logger: _Logger

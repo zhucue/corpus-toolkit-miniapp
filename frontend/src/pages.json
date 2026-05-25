@@ -1,0 +1,38 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": { "navigationBarTitleText": "语言学工具箱" }
+    },
+    {
+      "path": "pages/wordfreq/index",
+      "style": { "navigationBarTitleText": "词频分析" }
+    },
+    {
+      "path": "pages/lexical-diversity/index",
+      "style": { "navigationBarTitleText": "词汇丰富度" }
+    },
+    {
+      "path": "pages/log-likelihood/index",
+      "style": { "navigationBarTitleText": "对数似然比" }
+    },
+    {
+      "path": "pages/cleaner/index",
+      "style": { "navigationBarTitleText": "语料清洗" }
+    },
+    {
+      "path": "pages/sentence-bank/index",
+      "style": { "navigationBarTitleText": "学术句库" }
+    },
+    {
+      "path": "pages/user/index",
+      "style": { "navigationBarTitleText": "我的" }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "语言学工具箱",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F7F8FA"
+  }
+}

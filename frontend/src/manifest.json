@@ -1,0 +1,21 @@
+{
+  "name": "语言学工具箱",
+  "appid": "__UNI__CORPUS_TOOLKIT",
+  "description": "面向语言学与学术写作场景的轻量语料分析工具",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "mp-weixin": {
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "postcss": false,
+      "minified": false,
+      "newFeature": true,
+      "bigPackageSizeSupport": true,
+      "ignoreDevUnusedFiles": false,
+      "ignoreUploadUnusedFiles": false
+    },
+    "libVersion": "3.14.2",
+    "appid": "touristappid"
+  }
+}

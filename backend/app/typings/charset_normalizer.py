@@ -1,0 +1,9 @@
+class CharsetMatch:
+    def __str__(self) -> str: ...
+
+
+class CharsetMatches:
+    def best(self) -> CharsetMatch | None: ...
+
+
+def from_bytes(sequences: bytes) -> CharsetMatches: ...
