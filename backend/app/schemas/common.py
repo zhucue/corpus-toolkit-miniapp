@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 Language = Literal["zh", "en"]
 ResourceCategory = Literal[
@@ -46,8 +46,16 @@ class AnalysisResources(BaseModel):
 class AnalysisConfig(BaseModel):
     language: Language
     profile: ProfileRef | None = None
-    resources: AnalysisResources = Field(default_factory=AnalysisResources.model_construct)
-    options: dict[str, str | int | float | bool] = Field(default_factory=dict)
+    resources: AnalysisResources | None = Field(default_factory=AnalysisResources.model_construct)
+    options: dict[str, str | int | float | bool] | None = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def coerce_nulls(self) -> "AnalysisConfig":
+        if self.resources is None:
+            self.resources = AnalysisResources.model_construct()
+        if self.options is None:
+            self.options = {}
+        return self
 
 
 class MetaProfile(BaseModel):

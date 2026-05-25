@@ -59,7 +59,6 @@ async def extract_text(
     file_name: str | None = Form(None, alias="fileName"),
     user: UserRecord = Depends(get_current_user),
 ) -> ApiResponse[FileExtractData]:
-    _ = user
     try:
         content = await file.read(PDF_MAX_BYTES + 1)
         source_name = file_name or file.filename or "uploaded-file"
@@ -94,7 +93,7 @@ async def extract_text(
 
 @router.post("/export-text")
 async def export_text(
-    text: str = Form(..., min_length=1, max_length=20000),
+    text: str = Form(..., min_length=1, max_length=50000),
     file_name: str = Form(
         DEFAULT_EXPORT_FILE_NAME,
         alias="fileName",

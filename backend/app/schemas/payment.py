@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class CreateOrderRequest(BaseModel):
-    tier: Literal["monthly", "yearly"]
+    tier: Literal["monthly", "yearly", "credit"]
 
 
 class WxPayParams(BaseModel):

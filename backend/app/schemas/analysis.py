@@ -147,9 +147,10 @@ class LogLikelihoodData(BaseModel):
 
 
 class CleanRequest(BaseAnalysisRequest):
-    text: str = Field(..., min_length=1, max_length=20000)
+    text: str = Field(..., min_length=1, max_length=50000)
     config: AnalysisConfig
     rules: list[str] | None = None
+    order_id: int | None = Field(None, alias="orderId")
 
 
 class CleanStats(BaseModel):

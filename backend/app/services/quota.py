@@ -9,8 +9,8 @@ from app.models import Quota
 from app.schemas.auth import QuotaSummary
 from app.services.auth import UserRecord, is_paid_user
 
-FREE_ANALYSIS_LIMIT = 3
-FREE_QUERY_LIMIT = 10
+FREE_ANALYSIS_LIMIT = 5
+FREE_QUERY_LIMIT = 15
 
 
 @dataclass

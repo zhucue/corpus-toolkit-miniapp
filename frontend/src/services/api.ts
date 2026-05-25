@@ -189,12 +189,13 @@ export function cleanPreview(text: string, config: AnalysisConfig, rules?: strin
   });
 }
 
-export function cleanText(text: string, config: AnalysisConfig, rules?: string[]) {
+export function cleanText(text: string, config: AnalysisConfig, rules?: string[], orderId?: number) {
   return request<CleanData>("POST", "/analyses/clean", {
     apiVersion: "v1",
     text,
     config,
     ...(rules ? { rules } : {}),
+    ...(orderId ? { orderId } : {}),
   });
 }
 
@@ -281,5 +282,28 @@ function uploadWithUni(file: LocalTextFile): Promise<ApiResponse<FileExtractData
       return;
     }
     uni.uploadFile(uploadOptions);
+  });
+}
+
+export interface CreateOrderData {
+  orderId: number;
+  wxPayParams: {
+    timeStamp: string;
+    nonceStr: string;
+    package: string;
+    signType: string;
+    paySign: string;
+  };
+}
+
+export function createOrder(tier: "monthly" | "yearly" | "credit") {
+  return request<CreateOrderData>("POST", "/payment/create-order", { tier });
+}
+
+export function notifyPayment(orderId: number, transactionId: string, status: "paid" | "failed") {
+  return request<{ status: string }>("POST", "/payment/notify", {
+    orderId,
+    transactionId,
+    status,
   });
 }

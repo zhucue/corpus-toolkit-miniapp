@@ -26,6 +26,6 @@ class TextExportRequest(BaseModel):
         min_length=1,
         max_length=120,
     )
-    text: str = Field(min_length=1, max_length=20000)
+    text: str = Field(min_length=1, max_length=50000)
 
     model_config = {"populate_by_name": True}

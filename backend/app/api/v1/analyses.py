@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.core.exceptions import BusinessError, ErrorCode
 from app.schemas.analysis import (
     CleanData,
     CleanRequest,
@@ -20,7 +21,8 @@ from app.schemas.analysis import (
 from app.schemas.response import ApiResponse
 from app.services import analysis
 from app.services.analysis_logs import add_analysis_log
-from app.services.auth import UserRecord
+from app.services.auth import UserRecord, is_paid_user
+from app.services.payment import consume_credit_order
 from app.services.quota import check_analysis_quota, consume_analysis_quota
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
@@ -119,7 +121,11 @@ async def clean(
     user: UserRecord = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> ApiResponse[CleanData]:
-    await check_analysis_quota(db, user)
+    if is_paid_user(user):
+        data = analysis.clean_text(body.text, body.config, body.rules)
+        return ApiResponse(data=data)
+    if body.order_id is None:
+        raise BusinessError(ErrorCode.CREDIT_REQUIRED, "请购买后使用确认清洗")
+    await consume_credit_order(db, user, body.order_id)
     data = analysis.clean_text(body.text, body.config, body.rules)
-    await consume_analysis_quota(db, user)
     return ApiResponse(data=data)

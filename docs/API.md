@@ -85,7 +85,7 @@ uni.request({
 | N-gram 分析 | 5000 | 10 |
 | 词汇丰富度 | 10000 | 50 |
 | 对数似然比（文本模式） | 5000（每段） | 10 |
-| 语料清洗 | 20000 | 1 |
+| 语料清洗 | 50000 | 1 |
 
 后端 Pydantic 模型必须对应设置 `max_length` 和 `min_length` 校验。
 
@@ -377,15 +377,40 @@ uni.request({
 
 ### 8.6 语料清洗
 
-**路径**：POST /analyses/clean
+#### POST /analyses/clean-preview
+
+**鉴权**：需要 JWT；不扣配额，不收费。
+
+预览清洗效果，所有用户均可无限制使用。
 
 **请求字段**：
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| text | string | 是 | 待清洗文本，<=20000字符 |
+| text | string | 是 | 待清洗文本，<=50000字符 |
 | config | AnalysisConfig | 是 | 分析配置（决定使用哪个清洗规则集） |
-| rules | string[] | 否 | 显式指定启用的规则ID列表（覆盖规则集默认值） |
+| rules | string[] | 否 | 显式指定启用的规则ID列表 |
+
+#### POST /analyses/clean
+
+**鉴权**：需要 JWT；**需要付费**。
+
+确认清洗并生成最终结果。订阅用户直接通过；非订阅用户必须传 orderId（已支付的 credit 订单）。
+
+**请求字段**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| text | string | 是 | 待清洗文本，<=50000字符 |
+| config | AnalysisConfig | 是 | 分析配置（决定使用哪个清洗规则集） |
+| rules | string[] | 否 | 显式指定启用的规则ID列表 |
+| orderId | number | 条件必填 | 非订阅用户必传，已支付的 credit 订单ID |
+
+**付费逻辑**：
+- 订阅用户（monthly/yearly 有效期内）：直接执行，无需 orderId
+- 非订阅用户无 orderId：返回 code=1008（CREDIT_REQUIRED）
+- 非订阅用户有 orderId：验证订单为 paid 状态后执行，执行后标记为 consumed
+- 同一 orderId 不可重复使用
 
 当前内置清洗规则集：
 - `clean-academic-pdf`：学术 PDF 清洗，处理页码、引用标记、断字换行和多余空行
@@ -441,28 +466,40 @@ uni.request({
 
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|------|------|
-| tier | "monthly" / "yearly" | 是 | 套餐类型 |
+| tier | "monthly" / "yearly" / "credit" | 是 | 套餐类型 |
+
+**tier 说明**：
+- `monthly`：月度订阅 19.9元，无限次使用所有功能
+- `yearly`：年度订阅 99元，无限次使用所有功能
+- `credit`：单次清洗 20元，付费后立即使用一次确认清洗
 
 **响应 data**：
 - orderId：系统订单号
 - wxPayParams：微信支付参数对象（timeStamp, nonceStr, package, signType, paySign），前端直接传给 wx.requestPayment()
 
-### POST /payment/notify（微信回调，非前端调用）
+### POST /payment/notify
 
-微信支付结果通知回调地址，由 Nginx 转发至 FastAPI。
+前端支付成功后调用，通知后端标记订单状态。
+
+**请求字段**：
+
+| 字段 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| orderId | number | 是 | 订单ID |
+| transactionId | string | 是 | 微信支付交易号 |
+| status | "paid" / "failed" | 是 | 支付结果 |
 
 **行为**：
-- 验证签名
-- 更新订单状态为 paid
-- 更新用户 tier 和 tier_expiry
-- 返回微信要求的 XML 成功响应
+- 更新订单状态
+- 订阅类型（monthly/yearly）：更新用户 tier 和 tier_expiry
+- 单次类型（credit）：仅标记为 paid，等待前端调用 clean 接口时消费
 
 ### GET /payment/order-status
 
 **查询参数**：orderId
 
 **响应 data**：
-- status："pending" / "paid" / "failed" / "refunded"
+- status："pending" / "paid" / "failed" / "consumed"
 - tier：生效的套餐（paid 时返回）
 - paidAt：支付时间（paid 时返回）
 
@@ -480,6 +517,7 @@ uni.request({
 | 资源不存在 | 1005 | RESOURCE_NOT_FOUND |
 | 资源版本不可用 | 1006 | RESOURCE_VERSION_UNAVAILABLE |
 | 模板不存在 | 1007 | PROFILE_NOT_FOUND |
+| 需要付费（清洗） | 1008 | CREDIT_REQUIRED |
 | 鉴权失败 | 2001 | AUTH_FAILED |
 | Token过期 | 2002 | TOKEN_EXPIRED |
 | 支付失败 | 3001 | PAYMENT_FAILED |

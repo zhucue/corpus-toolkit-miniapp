@@ -8,7 +8,7 @@ from app.models import Order
 from app.schemas.payment import CreateOrderData, OrderStatusData, WxPayParams
 from app.services.auth import UserRecord, set_paid_tier
 
-TIER_PRICES = {"monthly": 1990, "yearly": 9900}
+TIER_PRICES = {"monthly": 1990, "yearly": 9900, "credit": 2000}
 
 
 async def create_order(session: AsyncSession, user: UserRecord, tier: str) -> CreateOrderData:
@@ -60,9 +60,11 @@ async def mark_order(
     if status == "paid":
         paid_at = datetime.now(UTC)
         order.paid_at = paid_at
+        order.updated_at = datetime.now(UTC)
         await session.commit()
-        duration = timedelta(days=30 if order.tier == "monthly" else 365)
-        await set_paid_tier(session, user.openid, order.tier, paid_at + duration)
+        if order.tier != "credit":
+            duration = timedelta(days=30 if order.tier == "monthly" else 365)
+            await set_paid_tier(session, user.openid, order.tier, paid_at + duration)
         return
     await session.commit()
 
@@ -81,3 +83,22 @@ async def get_order_status(
         tier=order.tier if order.status == "paid" else None,
         paid_at=order.paid_at.isoformat() if order.paid_at else None,
     )
+
+
+async def consume_credit_order(
+    session: AsyncSession, user: UserRecord, order_id: int
+) -> None:
+    result = await session.execute(
+        select(Order).where(
+            Order.id == order_id,
+            Order.user_id == user.id,
+            Order.tier == "credit",
+            Order.status == "paid",
+        )
+    )
+    order = result.scalar_one_or_none()
+    if order is None:
+        raise BusinessError(ErrorCode.CREDIT_REQUIRED, "订单无效或已使用")
+    order.status = "consumed"
+    order.updated_at = datetime.now(UTC)
+    await session.commit()
