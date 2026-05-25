@@ -2,16 +2,20 @@
 import { computed, ref } from "vue";
 import AnalysisMeta from "@/components/analysis-meta/index.vue";
 import FileTextUploader from "@/components/file-text-uploader/index.vue";
+import PaymentGuide from "@/components/payment-guide/index.vue";
 import ResourcePicker from "@/components/resource-picker/index.vue";
 import { analyzeLexicalDiversity, defaultConfig } from "@/services/api";
 import { useUserStore } from "@/stores/user";
 import type { AnalysisMetric, FileExtractData, LexicalDiversityData } from "@/types/api";
+
+const QUOTA_EXCEEDED_CODE = 1001;
 
 const userStore = useUserStore();
 const language = ref<"en" | "zh">("en");
 const text = ref("");
 const loading = ref(false);
 const result = ref<LexicalDiversityData | null>(null);
+const showPaymentGuide = ref(false);
 const config = computed(() => defaultConfig(language.value));
 
 const metricNames: Record<AnalysisMetric, string> = {
@@ -31,6 +35,7 @@ async function runAnalyze(): Promise<void> {
   try {
     const response = await analyzeLexicalDiversity(text.value, config.value);
     if (response.code === 0 && response.data) result.value = response.data;
+    else if (response.code === QUOTA_EXCEEDED_CODE) showPaymentGuide.value = true;
     else uni.showToast({ title: response.message, icon: "none" });
   } finally {
     loading.value = false;
@@ -95,6 +100,12 @@ function applyExtractedText(payload: {
       </view>
       <AnalysisMeta :meta="result.meta" />
     </view>
+    <PaymentGuide
+      :visible="showPaymentGuide"
+      :show-credit="false"
+      @close="showPaymentGuide = false"
+      @success="showPaymentGuide = false"
+    />
   </view>
 </template>
 

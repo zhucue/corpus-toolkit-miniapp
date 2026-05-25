@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import AppTabBar from "@/components/app-tab-bar/index.vue";
+import PaymentGuide from "@/components/payment-guide/index.vue";
 import { defaultConfig, querySentences } from "@/services/api";
 import { useUserStore } from "@/stores/user";
 import type { SentenceItem } from "@/types/api";
+
+const QUOTA_EXCEEDED_CODE = 1001;
 
 const userStore = useUserStore();
 const keyword = ref("");
@@ -11,6 +14,7 @@ const fn = ref("");
 const loading = ref(false);
 const items = ref<SentenceItem[]>([]);
 const total = ref(0);
+const showPaymentGuide = ref(false);
 const config = defaultConfig("en");
 
 async function search(): Promise<void> {
@@ -21,6 +25,8 @@ async function search(): Promise<void> {
     if (response.code === 0 && response.data) {
       items.value = response.data.items.length ? response.data.items : response.data.recommendations;
       total.value = response.data.total;
+    } else if (response.code === QUOTA_EXCEEDED_CODE) {
+      showPaymentGuide.value = true;
     } else {
       uni.showToast({ title: response.message, icon: "none" });
     }
@@ -70,6 +76,13 @@ function copy(text: string): void {
       </view>
       <text class="source">{{ item.sourceType }} · {{ item.usageNote }}</text>
     </view>
+
+    <PaymentGuide
+      :visible="showPaymentGuide"
+      :show-credit="false"
+      @close="showPaymentGuide = false"
+      @success="showPaymentGuide = false"
+    />
 
     <AppTabBar active="sentence" />
   </view>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import FileTextUploader from "@/components/file-text-uploader/index.vue";
+import PaymentGuide from "@/components/payment-guide/index.vue";
 import { analyzeLogLikelihoodText, defaultConfig } from "@/services/api";
 import { useUserStore } from "@/stores/user";
 import type { FileExtractData, LogLikelihoodItem } from "@/types/api";
+
+const QUOTA_EXCEEDED_CODE = 1001;
 
 const userStore = useUserStore();
 const language = ref<"en" | "zh">("en");
@@ -11,6 +14,7 @@ const text1 = ref("");
 const text2 = ref("");
 const loading = ref(false);
 const items = ref<LogLikelihoodItem[]>([]);
+const showPaymentGuide = ref(false);
 const config = computed(() => defaultConfig(language.value));
 
 async function runAnalyze(): Promise<void> {
@@ -23,6 +27,7 @@ async function runAnalyze(): Promise<void> {
   try {
     const response = await analyzeLogLikelihoodText(text1.value, text2.value, config.value);
     if (response.code === 0 && response.data) items.value = response.data.items;
+    else if (response.code === QUOTA_EXCEEDED_CODE) showPaymentGuide.value = true;
     else uni.showToast({ title: response.message, icon: "none" });
   } finally {
     loading.value = false;
@@ -88,6 +93,12 @@ function applyToCorpusB(payload: {
         </text>
       </view>
     </view>
+    <PaymentGuide
+      :visible="showPaymentGuide"
+      :show-credit="false"
+      @close="showPaymentGuide = false"
+      @success="showPaymentGuide = false"
+    />
   </view>
 </template>
 

@@ -2,10 +2,13 @@
 import { computed, ref } from "vue";
 import AnalysisMeta from "@/components/analysis-meta/index.vue";
 import FileTextUploader from "@/components/file-text-uploader/index.vue";
+import PaymentGuide from "@/components/payment-guide/index.vue";
 import ResourcePicker from "@/components/resource-picker/index.vue";
 import { analyzeNgram, analyzeWordFrequency, defaultConfig } from "@/services/api";
 import { useUserStore } from "@/stores/user";
 import type { FileExtractData, NgramData, WordFrequencyData } from "@/types/api";
+
+const QUOTA_EXCEEDED_CODE = 1001;
 
 const userStore = useUserStore();
 const mode = ref<"word" | "ngram">("word");
@@ -16,6 +19,7 @@ const loading = ref(false);
 const wordResult = ref<WordFrequencyData | null>(null);
 const ngramResult = ref<NgramData | null>(null);
 
+const showPaymentGuide = ref(false);
 const config = computed(() => defaultConfig(language.value));
 const canAnalyze = computed(() => text.value.trim().length >= 10 && text.value.length <= 5000);
 const activeResult = computed(() => (mode.value === "word" ? wordResult.value : ngramResult.value));
@@ -33,7 +37,11 @@ async function runAnalyze(): Promise<void> {
         ? await analyzeWordFrequency(text.value, config.value, 50)
         : await analyzeNgram(text.value, config.value, n.value, 50);
     if (response.code !== 0 || !response.data) {
-      uni.showToast({ title: response.message, icon: "none" });
+      if (response.code === QUOTA_EXCEEDED_CODE) {
+        showPaymentGuide.value = true;
+      } else {
+        uni.showToast({ title: response.message, icon: "none" });
+      }
       return;
     }
     if (mode.value === "word") wordResult.value = response.data as WordFrequencyData;
@@ -155,6 +163,12 @@ function applyExtractedText(payload: {
       </view>
       <AnalysisMeta :meta="ngramResult.meta" />
     </view>
+    <PaymentGuide
+      :visible="showPaymentGuide"
+      :show-credit="false"
+      @close="showPaymentGuide = false"
+      @success="showPaymentGuide = false"
+    />
   </view>
 </template>
 

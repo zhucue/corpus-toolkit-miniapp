@@ -2,9 +2,9 @@
 import { computed, ref } from "vue";
 import AnalysisMeta from "@/components/analysis-meta/index.vue";
 import FileTextUploader from "@/components/file-text-uploader/index.vue";
+import PaymentGuide from "@/components/payment-guide/index.vue";
 import ResourcePicker from "@/components/resource-picker/index.vue";
-import { cleanPreview, cleanText, createOrder, defaultConfig, notifyPayment } from "@/services/api";
-import type { CreateOrderData } from "@/services/api";
+import { cleanPreview, cleanText, defaultConfig } from "@/services/api";
 import { getBaseUrl, getToken } from "@/services/http";
 import { useUserStore } from "@/stores/user";
 import type { AnalysisConfig, CleanData, FileExtractData } from "@/types/api";
@@ -16,7 +16,6 @@ const confirming = ref(false);
 const result = ref<CleanData | null>(null);
 const confirmed = ref(false);
 const showPaymentGuide = ref(false);
-const paying = ref(false);
 
 const CREDIT_REQUIRED_CODE = 1008;
 
@@ -257,57 +256,8 @@ async function downloadCleanedText(): Promise<void> {
     uni.showToast({ title: "下载受限，已复制文本", icon: "none" });
   }
 }
-async function purchaseCredit(): Promise<void> {
-  if (!(await userStore.ensureLogin())) return;
-  paying.value = true;
-  try {
-    const orderResp = await createOrder("credit");
-    if (orderResp.code !== 0 || !orderResp.data) {
-      uni.showToast({ title: orderResp.message || "创建订单失败", icon: "none" });
-      return;
-    }
-    const orderData: CreateOrderData = orderResp.data;
-    // #ifdef MP-WEIXIN
-    await wxPay(orderData);
-    // #endif
-    // #ifndef MP-WEIXIN
-    await mockPay(orderData);
-    // #endif
-  } finally {
-    paying.value = false;
-  }
-}
-
-function wxPay(orderData: CreateOrderData): Promise<void> {
-  return new Promise((resolve) => {
-    const params = orderData.wxPayParams;
-    uni.requestPayment({
-      provider: "wxpay",
-      timeStamp: params.timeStamp,
-      nonceStr: params.nonceStr,
-      package: params.package,
-      signType: params.signType,
-      paySign: params.paySign,
-      async success() {
-        await onPaymentSuccess(orderData.orderId);
-        resolve();
-      },
-      fail() {
-        uni.showToast({ title: "支付已取消", icon: "none" });
-        resolve();
-      },
-    });
-  });
-}
-
-async function mockPay(orderData: CreateOrderData): Promise<void> {
-  await notifyPayment(orderData.orderId, `mock-tx-${Date.now()}`, "paid");
-  await onPaymentSuccess(orderData.orderId);
-}
-
 async function onPaymentSuccess(orderId: number): Promise<void> {
   showPaymentGuide.value = false;
-  uni.showToast({ title: "支付成功", icon: "success" });
   await confirmClean(orderId);
 }
 </script>
@@ -392,30 +342,12 @@ async function onPaymentSuccess(orderId: number): Promise<void> {
       <AnalysisMeta :meta="result.meta" />
     </view>
 
-    <view v-if="showPaymentGuide" class="payment-overlay" @tap="showPaymentGuide = false">
-      <view class="payment-modal" @tap.stop>
-        <text class="modal-title">解锁本次清洗</text>
-        <text class="modal-desc">预览结果满意？付费后即可确认清洗并下载完整结果。</text>
-        <view class="payment-options">
-          <view class="payment-option highlight" @tap="purchaseCredit">
-            <text class="option-price">¥20</text>
-            <text class="option-label">单次清洗</text>
-            <text class="option-note">无字符/文件限制</text>
-          </view>
-          <view class="payment-option" @tap="purchaseCredit">
-            <text class="option-price">¥19.9/月</text>
-            <text class="option-label">月度订阅</text>
-            <text class="option-note">无限次清洗+全部功能</text>
-          </view>
-          <view class="payment-option" @tap="purchaseCredit">
-            <text class="option-price">¥99/年</text>
-            <text class="option-label">年度订阅</text>
-            <text class="option-note">最划算</text>
-          </view>
-        </view>
-        <button class="close-btn" :loading="paying" @tap="showPaymentGuide = false">稍后再说</button>
-      </view>
-    </view>
+    <PaymentGuide
+      :visible="showPaymentGuide"
+      :show-credit="true"
+      @close="showPaymentGuide = false"
+      @success="onPaymentSuccess($event as unknown as number)"
+    />
   </view>
 </template>
 
@@ -518,56 +450,5 @@ async function onPaymentSuccess(orderId: number): Promise<void> {
   background: var(--ct-color-fill);
   box-shadow: none;
   color: var(--ct-color-subtle);
-}
-
-.payment-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-}
-
-.payment-modal {
-  width: 600rpx;
-  padding: 40rpx;
-  border-radius: 24rpx;
-  background: var(--ct-color-card);
-}
-
-.modal-title {
-  display: block;
-  color: var(--ct-color-title);
-  font-size: 34rpx;
-  font-weight: 800;
-}
-
-.modal-desc {
-  display: block;
-  margin-top: 12rpx;
-  color: var(--ct-color-muted);
-  font-size: 24rpx;
-  line-height: 1.5;
-}
-
-.payment-options {
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-  margin-top: 30rpx;
-}
-
-.payment-option {
-  padding: 24rpx;
-  border: 1rpx solid var(--ct-color-border);
-  border-radius: 16rpx;
-  background: var(--ct-color-fill);
-}
-
-.payment-option.highlight {
-  border-color: rgba(22, 119, 255, 0.42);
-  background: linear-gradient(135deg, rgba(22, 119, 255, 0.08), rgba(22, 119, 255, 0.02));
 }
 </style>
