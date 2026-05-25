@@ -153,39 +153,30 @@ function cleanedFileName(): string {
   return `cleaned-corpus-${stamp}.txt`;
 }
 
-function appendHiddenField(form: HTMLFormElement, name: string, value: string): void {
-  const field = document.createElement("textarea");
-  field.name = name;
-  field.value = value;
-  field.style.display = "none";
-  form.appendChild(field);
-}
-
-function downloadTextInH5(fileName: string, content: string): void {
+async function downloadTextInH5(fileName: string, content: string): Promise<void> {
   const token = getToken();
   if (!token) throw new Error("missing token");
-  const frameName = `txt-download-${Date.now()}`;
-  const frame = document.createElement("iframe");
-  frame.name = frameName;
-  frame.style.display = "none";
-
-  const form = document.createElement("form");
-  form.method = "POST";
-  form.action = `${getBaseUrl()}/files/export-text`;
-  form.target = frameName;
-  form.style.display = "none";
-  form.acceptCharset = "UTF-8";
-  appendHiddenField(form, "fileName", fileName);
-  appendHiddenField(form, "text", content);
-  appendHiddenField(form, "token", token);
-
-  document.body.appendChild(frame);
-  document.body.appendChild(form);
-  form.submit();
+  const body = new URLSearchParams();
+  body.append("fileName", fileName);
+  body.append("text", content);
+  body.append("token", token);
+  const resp = await fetch(`${getBaseUrl()}/files/export-text`, {
+    method: "POST",
+    body,
+  });
+  if (!resp.ok) throw new Error(`export failed: ${resp.status}`);
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
   window.setTimeout(() => {
-    form.remove();
-    frame.remove();
-  }, 10000);
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }, 1000);
 }
 
 function copyCleanedText(content: string): Promise<void> {
@@ -245,7 +236,7 @@ async function downloadCleanedText(): Promise<void> {
   const content = result.value.cleanedText;
   try {
     // #ifdef H5
-    downloadTextInH5(cleanedFileName(), content);
+    await downloadTextInH5(cleanedFileName(), content);
     uni.showToast({ title: "已开始下载 TXT", icon: "none" });
     // #endif
     // #ifdef MP-WEIXIN
